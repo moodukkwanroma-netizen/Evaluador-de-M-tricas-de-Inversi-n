@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analizador de Inversiones y Payback</title>
+    <style>
+        :root {
+            --bg-principal: #0f172a;
+            --bg-tarjeta: #1e293b;
+            --bg-input: #334155;
+            --texto-principal: #f8fafc;
+            --texto-secundario: #94a3b8;
+            --acento: #d4af37; /* Oro ejecutivo */
+            --acento-hover: #f59e0b;
+            --borde: #475569;
+            --exito: #10b981;
+            --alerta: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-principal);
+            color: var(--texto-principal);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .contenedor {
+            background-color: var(--bg-tarjeta);
+            width: 100%;
+            max-width: 950px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--borde);
+            overflow: hidden;
+        }
+
+        .encabezado {
+            padding: 24px;
+            border-bottom: 1px solid var(--borde);
+            background: linear-gradient(90deg, #1e293b 0%, #0f172a 100%);
+        }
+
+        .encabezado h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .encabezado h1 span {
+            color: var(--acento);
+        }
+
+        .encabezado p {
+            color: var(--texto-secundario);
+            font-size: 0.875rem;
+            margin-top: 4px;
+        }
+
+        .contenido {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        @media (max-width: 768px) {
+            .contenido {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel-entradas {
+            padding: 30px;
+            border-right: 1px solid var(--borde);
+        }
+
+        .grupo-input {
+            margin-bottom: 20px;
+        }
+
+        .grupo-input label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--texto-secundario);
+            margin-bottom: 8px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-wrapper .prefijo {
+            position: absolute;
+            left: 12px;
+            color: var(--texto-secundario);
+            font-size: 0.95rem;
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            padding: 12px 12px 12px 30px;
+            background-color: var(--bg-input);
+            border: 1px solid var(--borde);
+            border-radius: 6px;
+            color: var(--texto-principal);
+            font-size: 1rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-wrapper input:focus {
+            outline: none;
+            border-color: var(--acento);
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
+        }
+
+        .input-wrapper input.sin-prefijo {
+            padding-left: 12px;
+        }
+
+        .panel-resultados {
+            padding: 30px;
+            background-color: rgba(15, 23, 42, 0.4);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .metrica {
+            margin-bottom: 24px;
+        }
+
+        .metrica-titulo {
+            font-size: 0.85rem;
+            color: var(--texto-secundario);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .metrica-valor {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--texto-principal);
+        }
+
+        .destacado {
+            background-color: rgba(212, 175, 55, 0.1);
+            border-left: 4px solid var(--acento);
+            padding: 16px;
+            border-radius: 0 8px 8px 0;
+            margin-top: auto;
+        }
+
+        .destacado .metrica-valor {
+            color: var(--acento);
+            font-size: 2.25rem;
+        }
+
+        .diagnostico {
+            font-size: 0.9rem;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+
+        .viable { color: var(--exito); }
+        .riesgo { color: var(--alerta); }
+    </style>
+</head>
+<body>
+
+<div class="contenedor">
+    <div class="encabezado">
+        <h1>Evaluador de <span>Métricas de Inversión</span></h1>
+        <p>Análisis de valuación implícita y periodo de recuperación de capital (Payback)</p>
+    </div>
+    
+    <div class="contenido">
+        <div class="panel-entradas">
+            <div class="grupo-input">
+                <label for="capital">Capital Solicitado</label>
+                <div class="input-wrapper">
+                    <span class="prefijo">$</span>
+                    <input type="number" id="capital" value="400000" placeholder="0">
+                </div>
+            </div>
+
+            <div class="grupo-input">
+                <label for="porcentaje">Participación Ofrecida</label>
+                <div class="input-wrapper">
+                    <input type="number" id="porcentaje" value="20" placeholder="0" class="sin-prefijo">
+                    <span class="prefijo" style="left: auto; right: 12px;">%</span>
+                </div>
+            </div>
+
+            <div class="grupo-input">
+                <label for="ventas">Ventas Históricas del Periodo</label>
+                <div class="input-wrapper">
+                    <span class="prefijo">$</span>
+                    <input type="number" id="ventas" value="40000" placeholder="0">
+                </div>
+            </div>
+
+            <div class="grupo-input">
+                <label for="meses">Duración del Periodo Evaluado</label>
+                <div class="input-wrapper">
+                    <input type="number" id="meses" value="2" placeholder="Meses" class="sin-prefijo">
+                    <span class="prefijo" style="left: auto; right: 12px;">meses</span>
+                </div>
+            </div>
+
+            <div class="grupo-input">
+                <label for="margen">Margen de Utilidad Neto</label>
+                <div class="input-wrapper">
+                    <input type="number" id="margen" value="35" placeholder="0" class="sin-prefijo">
+                    <span class="prefijo" style="left: auto; right: 12px;">%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel-resultados">
+            <div class="metrica">
+                <div class="metrica-titulo">Valuación Implícita Premoney / Postmoney</div>
+                <div class="metrica-valor" id="res-valuacion">$0.00</div>
+            </div>
+
+            <div class="metrica">
+                <div class="metrica-titulo">Ventas Anuales Proyectadas</div>
+                <div class="metrica-valor" id="res-ventas">$0.00</div>
+            </div>
+
+            <div class="metrica">
+                <div class="metrica-titulo">Utilidad Anual Neta Proyectada</div>
+                <div class="metrica-valor" id="res-utilidad">$0.00</div>
+            </div>
+
+            <div class="metrica destacado">
+                <div class="metrica-titulo">Periodo de Recuperación (Payback)</div>
+                <div class="metrica-valor" id="res-payback">0.0 años</div>
+                <div id="res-diagnostico" class="diagnostico"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const inputs = ['capital', 'porcentaje', 'ventas', 'meses', 'margen'];
+    
+    function formatearMoneda(valor) {
+        return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(valor);
+    }
+
+    function calcular() {
+        const capital = parseFloat(document.getElementById('capital').value) || 0;
+        const porcentaje = parseFloat(document.getElementById('porcentaje').value) || 0;
+        const ventas = parseFloat(document.getElementById('ventas').value) || 0;
+        const meses = parseFloat(document.getElementById('meses').value) || 1;
+        const margen = parseFloat(document.getElementById('margen').value) || 0;
+
+        let valuacion = 0;
+        if (porcentaje > 0) {
+            valuacion = capital / (porcentaje / 100);
+        }
+
+        const ventasAnuales = (ventas / meses) * 12;
+        const utilidadAnual = ventasAnuales * (margen / 100);
+
+        let payback = 0;
+        if (utilidadAnual > 0) {
+            payback = valuacion / utilidadAnual;
+        }
+
+        document.getElementById('res-valuacion').innerText = formatearMoneda(valuacion);
+        document.getElementById('res-ventas').innerText = formatearMoneda(ventasAnuales);
+        document.getElementById('res-utilidad').innerText = formatearMoneda(utilidadAnual);
+        
+        const paybackElement = document.getElementById('res-payback');
+        const diagElement = document.getElementById('res-diagnostico');
+
+        if (porcentaje <= 0 || utilidadAnual <= 0) {
+            paybackElement.innerText = "Indeterminado";
+            diagElement.innerText = "Datos insuficientes para calcular el retorno.";
+            diagElement.className = "diagnostico";
+        } else {
+            paybackElement.innerText = `${payback.toFixed(1)} años`;
+            
+            if (payback <= 7) {
+                diagElement.innerText = "Métrica óptima: Retorno dentro del horizonte estándar (5-7 años).";
+                diagElement.className = "diagnostico viable";
+            } else {
+                diagElement.innerText = "Atención: El periodo excede el umbral estándar de salida eficiente.";
+                diagElement.className = "diagnostico riesgo";
+            }
+        }
+    }
+
+    inputs.forEach(id => {
+        document.getElementById(id).addEventListener('input', calcular);
+    });
+
+    calcular();
+</script>
+
+</body>
+</html>
